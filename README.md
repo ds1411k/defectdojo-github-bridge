@@ -1,1 +1,0 @@
-# defectdojo-github-bridge
