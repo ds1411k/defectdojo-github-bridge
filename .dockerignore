@@ -1,0 +1,12 @@
+# Never bake secrets or local state into the image
+.env
+*.db
+last_sync_state.json
+
+# Python noise
+__pycache__/
+*.pyc
+
+# VCS / local
+.git/
+.gitignore

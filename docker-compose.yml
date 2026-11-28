@@ -1,0 +1,46 @@
+# Deployment for the Postgres-backed bridge.
+#
+#   - `db`     : PostgreSQL with a NAMED VOLUME so the mapping store survives
+#                container restarts/recreates (this is the "postgres with a
+#                volume mount" your senior described).
+#   - `bridge` : the bridge itself, built from the Dockerfile. It talks to
+#                Postgres over the internal compose network at host `db`.
+#
+# Bring up the database (stays running):
+#     docker compose up -d db
+#
+# Run one sync on demand (per pipeline build, or from cron):
+#     docker compose run --rm bridge
+#
+# DefectDojo/GitHub secrets come from the .env file next to this compose file.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bridge
+      POSTGRES_PASSWORD: bridge
+      POSTGRES_DB: bridge
+    volumes:
+      - bridge_pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  bridge:
+    build: .
+    env_file: .env
+    # These override whatever BRIDGE_DB_* values are in .env, so the bridge
+    # connects to the `db` service on the internal network (not localhost).
+    environment:
+      BRIDGE_DB_HOST: db
+      BRIDGE_DB_PORT: "5432"
+      BRIDGE_DB_NAME: bridge
+      BRIDGE_DB_USER: bridge
+      BRIDGE_DB_PASSWORD: bridge
+      LAST_SYNC_STATE_PATH: /data/last_sync_state.json
+    volumes:
+      - bridge_state:/data
+    depends_on:
+      - db
+
+volumes:
+  bridge_pg_data:
+  bridge_state:
